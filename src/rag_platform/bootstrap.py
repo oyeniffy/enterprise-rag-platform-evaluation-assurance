@@ -8,6 +8,7 @@ from rag_platform.adapters.local.dev_tokens import DevTokenValidator
 from rag_platform.adapters.local.env_secrets import EnvSecretProvider
 from rag_platform.adapters.local.filesystem_blob import FilesystemBlobStore
 from rag_platform.adapters.local.hash_embedder import HashEmbedder
+from rag_platform.adapters.local.lexical_reranker import LexicalReranker
 from rag_platform.adapters.local.memory_index import InMemoryVectorIndex
 from rag_platform.adapters.local.memory_metadata import InMemoryMetadataStore
 from rag_platform.adapters.local.memory_queue import InMemoryJobQueue
@@ -27,6 +28,7 @@ from rag_platform.services.ingestion.chunker import ChunkerConfig
 from rag_platform.services.ingestion.service import IngestionService
 from rag_platform.services.ingestion.validation import IngestionLimits
 from rag_platform.services.ingestion.worker import IngestionWorker
+from rag_platform.services.query.service import QueryConfig, QueryService
 from rag_platform.services.retrieval import RetrievalService
 
 _PROBE_TENANT = "readiness-probe"
@@ -47,6 +49,7 @@ class Container:
     ingestion: IngestionService
     retrieval: RetrievalService
     worker: IngestionWorker
+    query: QueryService
 
 
 async def build_container(settings: Settings, secrets: SecretProvider | None = None) -> Container:
@@ -68,9 +71,23 @@ async def build_container(settings: Settings, secrets: SecretProvider | None = N
     job_queue = InMemoryJobQueue(max_attempts=_MAX_ATTEMPTS)
     parsers = [TextParser()]
     chunker = ChunkerConfig()
+    chat_model = MockChatModel()
+    retrieval = RetrievalService(embedder=embedder, index=vector_index, metadata=metadata_store)
+    query = QueryService(
+        retrieval=retrieval,
+        reranker=LexicalReranker(),
+        chat_model=chat_model,
+        config=QueryConfig(
+            token_budget=settings.query_token_budget,
+            rerank_pool=settings.query_rerank_pool,
+            max_passages=settings.query_max_passages,
+            min_evidence_score=settings.query_min_evidence_score,
+            max_output_tokens=settings.query_max_output_tokens,
+        ),
+    )
     return Container(
         settings=settings,
-        chat_model=MockChatModel(),
+        chat_model=chat_model,
         embedder=embedder,
         vector_index=vector_index,
         blob_store=blob_store,
@@ -92,7 +109,8 @@ async def build_container(settings: Settings, secrets: SecretProvider | None = N
             chunker=chunker,
             limits=IngestionLimits(max_document_bytes=settings.ingest_max_document_bytes),
         ),
-        retrieval=RetrievalService(embedder=embedder, index=vector_index, metadata=metadata_store),
+        retrieval=retrieval,
+        query=query,
         worker=IngestionWorker(
             queue=job_queue,
             blobs=blob_store,

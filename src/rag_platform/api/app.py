@@ -12,7 +12,7 @@ from rag_platform import __version__
 from rag_platform.api.errors import install_error_handlers
 from rag_platform.api.logging_setup import configure_logging
 from rag_platform.api.middleware import BodyLimitMiddleware, RequestContextMiddleware
-from rag_platform.api.routes import documents, health, identity, search
+from rag_platform.api.routes import documents, health, identity, query, search
 from rag_platform.bootstrap import Container, build_container
 from rag_platform.config import Settings
 
@@ -57,4 +57,5 @@ def create_app(settings: Settings | None = None, container: Container | None = N
     app.include_router(identity.router)
     app.include_router(documents.router)
     app.include_router(search.router)
+    app.include_router(query.router)
     return app
