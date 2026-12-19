@@ -35,7 +35,7 @@ docker compose down
 ```
 
 The script uploads a document, waits for it to be published, searches it as different people,
-tries to break the rules, updates and deletes it, and prints:
+asks it questions and checks every answer is cited, tries to break the rules, updates and deletes it, and prints:
 
 ```
 Access control
@@ -43,7 +43,7 @@ Access control
   PASS  someone outside the group finds nothing
   PASS  someone without the owner role cannot upload (403)
   ...
-18 of 18 checks passed
+26 of 26 checks passed
 ```
 
 A failing check prints `FAIL` and the script exits with code 1, so you can use it in your own
@@ -56,7 +56,7 @@ pip install -e ".[dev]"
 ruff check . && ruff format --check . && mypy && pytest
 ```
 
-About 270 tests run in a few seconds, with no network and no cloud account. The contract tests
+About 340 tests run in a few seconds, with no network and no cloud account. The contract tests
 in `tests/contracts/` are the important ones: they define what every adapter must do, such as
 never returning another tenant's data. See [adding an adapter](adding-an-adapter.md).
 
@@ -73,11 +73,12 @@ never returning another tenant's data. See [adding an adapter](adding-an-adapter
 | Original files | Local disk | Azure Blob Storage |
 
 **Real now:** the API and its error handling, access control, the ingestion pipeline and its
-state machine, retries and dead-lettering, input validation, deletion, the hardened container,
-the tests and the CI.
+state machine, retries and dead-lettering, input validation, deletion, the query pipeline
+(see [the query pipeline](query-pipeline.md)), the hardened container, the tests and the CI.
 
 **Not proven yet:** answer quality. The stand-in model and embedder prove the wiring and the
-security behaviour, not how good the answers are. That evidence comes from the evaluation
+security behaviour, not how good the answers are. The citation check proves a citation points at a passage the
+model was given, not that the passage supports the claim. That evidence comes from the evaluation
 pipeline and the Azure deployment, and will appear in the evidence log when it exists.
 
 ## Found a problem?

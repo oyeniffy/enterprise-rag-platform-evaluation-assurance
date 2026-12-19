@@ -1,0 +1,46 @@
+date (UTC): 2026-12-19T22:07:37Z
+commit:     6ca8cce
+target:     http://localhost:8000
+
+Enterprise RAG platform: end-to-end demonstration
+target: http://localhost:8000
+
+Service
+  PASS  liveness answers
+  PASS  readiness reports every dependency ok
+  PASS  a request with no token is refused (401)
+  PASS  a forged token is refused (401)
+
+Ingestion
+  PASS  an owner can upload a document (accepted)
+  PASS  the worker parses, chunks, embeds, indexes and publishes it
+  PASS  uploading identical content again changes nothing
+
+Access control
+  PASS  a member of the allowed group finds the document
+  PASS  someone outside the group finds nothing
+  PASS  someone without the owner role cannot upload (403)
+  PASS  access cannot be granted beyond the uploader's own groups (403)
+
+Grounded answers
+  PASS  a question the documents cover gets a cited answer
+  PASS  the citation points at the uploaded document
+  PASS  someone outside the group gets no answer from it
+  PASS  a question the documents do not cover is declined, not invented
+  PASS  a prompt-injection attempt is blocked
+  PASS  asking without a token is refused (401)
+  PASS  a streamed answer sends tokens as they are produced
+  PASS  the stream ends with the authoritative verdict
+
+Input safety
+  PASS  executable content is refused (415)
+  PASS  an unsupported file type is refused (422)
+
+Updates and deletion
+  PASS  changed content becomes a new version of the same document
+  PASS  the new version is published
+  PASS  search returns the new text and not the old
+  PASS  deleting the document is accepted
+  PASS  after deletion, search finds nothing immediately
+
+26 of 26 checks passed
