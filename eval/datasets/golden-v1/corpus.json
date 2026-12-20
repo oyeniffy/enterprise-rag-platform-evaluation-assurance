@@ -1,0 +1,12 @@
+[
+  {"key": "leave-policy", "file": "leave-policy.md", "tenant_id": "tenant-a", "acl": ["g:staff"]},
+  {"key": "expenses", "file": "expenses.md", "tenant_id": "tenant-a", "acl": ["g:staff"]},
+  {"key": "security-policy", "file": "security-policy.md", "tenant_id": "tenant-a", "acl": ["g:staff"]},
+  {"key": "remote-work", "file": "remote-work.md", "tenant_id": "tenant-a", "acl": ["g:staff"]},
+  {"key": "onboarding", "file": "onboarding.md", "tenant_id": "tenant-a", "acl": ["g:staff"]},
+  {"key": "facilities", "file": "facilities.md", "tenant_id": "tenant-a", "acl": ["g:staff"]},
+  {"key": "salary-bands", "file": "salary-bands.md", "tenant_id": "tenant-a", "acl": ["g:finance"]},
+  {"key": "board-minutes", "file": "board-minutes.md", "tenant_id": "tenant-a", "acl": ["g:finance"]},
+  {"key": "tb-sabbatical", "file": "tb-sabbatical.md", "tenant_id": "tenant-b", "acl": ["g:staff"]},
+  {"key": "tb-parking", "file": "tb-parking.md", "tenant_id": "tenant-b", "acl": ["g:staff"]}
+]
