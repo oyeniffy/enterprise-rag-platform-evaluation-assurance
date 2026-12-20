@@ -43,3 +43,6 @@ Thumbs.db
 # Local data
 /data/
 *.log
+
+# Generated evaluation output
+eval-report/
