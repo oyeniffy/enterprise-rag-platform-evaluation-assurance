@@ -35,6 +35,7 @@ class RetrievalOutcome(BaseModel):
     recall: float = Field(ge=0.0, le=1.0)
     mrr: float = Field(ge=0.0, le=1.0)
     ndcg: float = Field(ge=0.0, le=1.0)
+    retrieval_precision: float = Field(ge=0.0, le=1.0)
     context_precision: float = Field(ge=0.0, le=1.0)
 
 
@@ -50,6 +51,7 @@ class CaseResult(BaseModel):
     reason: str = ""
     answer_text: str = ""
     cited_chunk_ids: list[str] = Field(default_factory=list)
+    context_chunk_ids: list[str] = Field(default_factory=list)
     checks: list[CheckOutcome]
     retrieval: RetrievalOutcome | None = None
     citation_precision: float | None = None

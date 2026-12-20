@@ -119,14 +119,18 @@ async def _ingest_corpus(container: Container, dataset: GoldenDataset) -> dict[s
     return doc_keys
 
 
-def _retrieval_outcome(case: EvalCase, evidence: Sequence[EvidenceChunk]) -> RetrievalOutcome:
+def _retrieval_outcome(
+    case: EvalCase, evidence: Sequence[EvidenceChunk], sent: Sequence[EvidenceChunk]
+) -> RetrievalOutcome:
     signals = retrieval_signals(case, evidence[:RETRIEVAL_K])
+    sent_signals = retrieval_signals(case, sent)
     return RetrievalOutcome(
         k=RETRIEVAL_K,
         recall=recall_at_k(signals.passage_ranks, RETRIEVAL_K),
         mrr=reciprocal_rank(signals.ranked_relevance),
         ndcg=ndcg_at_k(signals.ranked_relevance, len(case.supporting), RETRIEVAL_K),
-        context_precision=context_precision(signals.ranked_relevance, RETRIEVAL_K),
+        retrieval_precision=context_precision(signals.ranked_relevance, RETRIEVAL_K),
+        context_precision=context_precision(sent_signals.ranked_relevance, RETRIEVAL_K),
     )
 
 
@@ -148,7 +152,16 @@ async def _run_case(
         )
         for candidate in candidates
     ]
-    answer = await container.query.answer(principal, case.question)
+    run = await container.query.answer_with_context(principal, case.question)
+    answer = run.answer
+    sent = [
+        EvidenceChunk(
+            chunk_id=passage.ranked.candidate.chunk_id,
+            doc_key=doc_keys.get(passage.ranked.candidate.document_id, ""),
+            text=passage.ranked.candidate.text,
+        )
+        for passage in run.passages
+    ]
     checks = run_case_checks(dataset, case, answer, evidence)
     citations = citation_scores(case, answer, evidence)
     scores: list[ScoreOutcome] = []
@@ -174,8 +187,9 @@ async def _run_case(
         reason=answer.reason,
         answer_text=answer.text,
         cited_chunk_ids=[citation.chunk_id for citation in answer.citations],
+        context_chunk_ids=[chunk.chunk_id for chunk in sent],
         checks=[CheckOutcome(name=c.name, passed=c.passed, detail=c.detail) for c in checks],
-        retrieval=_retrieval_outcome(case, evidence) if case.supporting else None,
+        retrieval=_retrieval_outcome(case, evidence, sent) if case.supporting else None,
         citation_precision=citations.precision,
         citation_recall=citations.recall,
         scores=scores,
