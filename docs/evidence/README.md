@@ -10,6 +10,7 @@ afterwards; a newer entry supersedes an older one.
 | 2026-12-17 | [Demo transcript](demo-20261217-095529.txt) | 18 of 18 end-to-end checks passed in a real container |
 | 2026-12-19 | [Demo transcript](demo-20261219-220737.txt) | 26 of 26 end-to-end checks passed in a real container, now including grounded answers, abstention, injection blocking and streaming |
 | 2026-12-19 | [CI result](../screenshots/pr30-checks-green.png) and [demo list](../screenshots/demo-26-of-26-transcript.png) | Screenshots of the merged query pipeline PR with all 5 checks passing, and the 26-check demo transcript |
+| 2026-12-20 | [Run details](../screenshots/eval-ci-run-details.png), [metrics](../screenshots/eval-ci-metrics-summary.png), [artifact](../screenshots/eval-ci-artifact.png) and [checks](../screenshots/pr32-checks-green.png) | The evaluation pipeline running in CI on a fresh machine: 33 cases, the report on the run summary, the report kept as a downloadable artifact, and all 6 checks passing. Figures are from the local mock model and show the machinery works, not answer quality. See [evaluation](../evaluation.md) |
 
 Screenshots of the project board, CI and architecture pages are in
 [../screenshots](../screenshots). Transcripts written by `bash scripts/demo.sh --save` land in
