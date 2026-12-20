@@ -18,7 +18,12 @@ from rag_platform.ports.chat_model import ChatModel
 from rag_platform.ports.reranker import Reranker
 from rag_platform.services.ingestion.tokens import count_tokens
 from rag_platform.services.query.citations import check_citations
-from rag_platform.services.query.context import BuiltContext, build_context, build_messages
+from rag_platform.services.query.context import (
+    BuiltContext,
+    ContextPassage,
+    build_context,
+    build_messages,
+)
 from rag_platform.services.query.guardrails import DEFAULT_MAX_QUERY_CHARS, check_query
 
 
@@ -52,6 +57,16 @@ class VerdictEvent:
 
 
 QueryEvent = TokenEvent | VerdictEvent
+
+
+@dataclass(frozen=True)
+class QueryRun:
+    """An answer together with the passages actually sent to the model. The evaluation
+    uses it to measure context precision. The passages are empty when the model was never
+    called."""
+
+    answer: QueryAnswer
+    passages: tuple[ContextPassage, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -125,6 +140,16 @@ class QueryService:
         return self._finish(
             result.text, prepared.context, result.input_tokens, result.output_tokens
         )
+
+    async def answer_with_context(self, principal: Principal, query: str) -> QueryRun:
+        prepared = await self._prepare(principal, query)
+        if isinstance(prepared, QueryAnswer):
+            return QueryRun(answer=prepared)
+        result = await self._chat.complete(prepared.request)
+        answer = self._finish(
+            result.text, prepared.context, result.input_tokens, result.output_tokens
+        )
+        return QueryRun(answer=answer, passages=prepared.context.passages)
 
     async def stream(self, principal: Principal, query: str) -> AsyncIterator[QueryEvent]:
         prepared = await self._prepare(principal, query)
