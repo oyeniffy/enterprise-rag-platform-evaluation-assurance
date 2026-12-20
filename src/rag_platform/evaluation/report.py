@@ -156,6 +156,11 @@ def _failures(results: Sequence[CaseResult]) -> list[str]:
     return lines or ["No case failed a deterministic check."]
 
 
+def _cell(text: str) -> str:
+    """Escape pipes so a value cannot split a Markdown table row."""
+    return text.replace("|", "\\|")
+
+
 def render_markdown(run: EvalRun) -> str:
     manifest = run.manifest
     summary = summarise(run.results)
@@ -179,14 +184,14 @@ def render_markdown(run: EvalRun) -> str:
         "",
         "## Run",
         "",
-        "| | |",
+        "| Field | Value |",
         "|---|---|",
         f"| Created (UTC) | {manifest.created_at} |",
         f"| Git commit | {sha} |",
         f"| Dataset digest | `{manifest.dataset_digest}` |",
         f"| Chat model | {model.provider} / {model.deployment} @ {model.version} |",
         f"| Embedder | `{manifest.embedder_fingerprint}` |",
-        f"| Ingestion pipeline | `{manifest.pipeline_fingerprint}` |",
+        f"| Ingestion pipeline | `{_cell(manifest.pipeline_fingerprint)}` |",
         f"| Query settings | {config} |",
         f"| Query settings hash | `{manifest.query_config_hash}` |",
         f"| Evaluators | {evaluators} |",
