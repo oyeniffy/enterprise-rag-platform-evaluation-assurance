@@ -16,6 +16,13 @@ This entry records the sweep used to choose a better floor. It was run on the go
 | 0.50 | 17 of 20 | 10 of 11 | 0.82 | 1.00 | 0.85 | 0 |
 | 0.60 | 17 of 20 | 10 of 11 | 0.82 | 1.00 | 0.85 | 0 |
 
+## Before and after in CI
+
+The evaluation job on the pull request that changed the floor produced the second report. Context precision moved from 0.45 to 0.68 and abstention from 0.55 to 0.82. Recall, nDCG and citation recall did not change.
+
+- Before, floor 0.15: [metrics table](../screenshots/eval-ci-metrics-summary.png)
+- After, floor 0.30: [metrics table](../screenshots/eval-ci-metrics-after-floor.png)
+
 ## Why 0.30
 
 It is the highest floor that still answers all 20 answerable cases. At 0.35 the pipeline stops
