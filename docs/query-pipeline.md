@@ -30,7 +30,7 @@ How a question becomes a cited answer, and what each step does and does not prov
 | `RAG_QUERY_TOKEN_BUDGET` | 3000 |
 | `RAG_QUERY_RERANK_POOL` | 20 |
 | `RAG_QUERY_MAX_PASSAGES` | 6 |
-| `RAG_QUERY_MIN_EVIDENCE_SCORE` | 0.15 |
+| `RAG_QUERY_MIN_EVIDENCE_SCORE` | 0.30 |
 | `RAG_QUERY_MAX_OUTPUT_TOKENS` | 350 |
 
 ## Limits, stated plainly

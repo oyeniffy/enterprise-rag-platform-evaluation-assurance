@@ -38,7 +38,7 @@ class QueryConfig:
     token_budget: int = 3000
     rerank_pool: int = 20
     max_passages: int = 6
-    min_evidence_score: float = 0.15
+    min_evidence_score: float = 0.30
     max_output_tokens: int = 350
     timeout_s: float = 30.0
     max_query_chars: int = DEFAULT_MAX_QUERY_CHARS
