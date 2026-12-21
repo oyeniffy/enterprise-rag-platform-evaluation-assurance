@@ -26,5 +26,5 @@ class Settings(BaseSettings):
     query_token_budget: int = Field(default=3000, ge=200, le=100_000)
     query_rerank_pool: int = Field(default=20, ge=1, le=200)
     query_max_passages: int = Field(default=6, ge=1, le=20)
-    query_min_evidence_score: float = Field(default=0.15, ge=0.0, le=1.0)
+    query_min_evidence_score: float = Field(default=0.30, ge=0.0, le=1.0)
     query_max_output_tokens: int = Field(default=350, ge=1, le=4096)

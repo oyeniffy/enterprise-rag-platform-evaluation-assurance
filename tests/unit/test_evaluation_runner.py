@@ -69,7 +69,7 @@ async def test_the_manifest_identifies_the_run(tmp_path: Path) -> None:
     assert (manifest.dataset_id, manifest.dataset_version) == ("golden-v1", "1.0.0")
     assert manifest.git_sha == "abc1234"
     assert manifest.chat_model.deployment == "mock-chat"
-    assert manifest.query_config["query_min_evidence_score"] == 0.15
+    assert manifest.query_config["query_min_evidence_score"] == 0.30
     assert len(manifest.query_config_hash) == 64
     assert {e.fingerprint for e in manifest.evaluators} == {
         "groundedness-proxy@1",
