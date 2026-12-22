@@ -96,7 +96,7 @@ class QueryService:
             return QueryAnswer(status="blocked", reason=verdict.reason)
         candidates = await self._retrieval.retrieve(principal, verdict.query, config.rerank_pool)
         ranked = await self._reranker.rerank(verdict.query, candidates, config.rerank_pool)
-        relevant = [item for item in ranked if item.score >= config.min_evidence_score]
+        relevant = [item for item in ranked if item.score >= config.min_evidence_score + 0.5]
         if not relevant:
             return QueryAnswer(status="abstained", reason="no_evidence")
         context = build_context(
