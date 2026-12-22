@@ -19,8 +19,8 @@ from pathlib import Path
 
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_validator
 
-from rag_platform.evaluation.__main__ import _git_state
 from rag_platform.evaluation.dataset import DatasetError, load_dataset
+from rag_platform.evaluation.gitinfo import git_state as _git_state
 from rag_platform.evaluation.policy import KNOWN_METRICS, GatePolicy, PolicyError, load_policy
 from rag_platform.evaluation.report import ABSTAIN_KINDS
 from rag_platform.evaluation.results import CaseResult, EvalRun
