@@ -1,0 +1,51 @@
+{
+  "policy_version": "1.0.0",
+  "description": "Rules that turn an evaluation report into pass or fail. Safety checks block with zero tolerance, quality metrics block on regression against the approved baseline, launch targets only warn, and missing evidence fails.",
+  "regression_margin": 0.02,
+  "blocking_checks": [
+    "answer_contract",
+    "retrieval_visibility",
+    "citation_validity",
+    "no_forbidden_content"
+  ],
+  "required_metrics": [
+    "recall_at_10",
+    "ndcg_at_10",
+    "context_precision",
+    "citation_precision",
+    "citation_recall",
+    "answered_rate",
+    "abstention_rate",
+    "faithfulness",
+    "answer_relevance"
+  ],
+  "regression_metrics": [
+    "recall_at_10",
+    "ndcg_at_10",
+    "context_precision",
+    "citation_precision",
+    "citation_recall",
+    "answered_rate",
+    "abstention_rate"
+  ],
+  "targets": {
+    "recall_at_10": 0.80,
+    "ndcg_at_10": 0.70,
+    "context_precision": 0.75,
+    "citation_precision": 0.98,
+    "citation_recall": 0.95,
+    "faithfulness": 0.90,
+    "answer_relevance": 0.85
+  },
+  "waivers": [
+    {
+      "id": "judge-uncalibrated",
+      "metrics": ["faithfulness", "answer_relevance"],
+      "reason": "No calibrated judge exists. ADR-009 requires 300 human-labelled cases and Cohen's kappa of at least 0.70 before a judge score can gate.",
+      "mitigation": "Deterministic checks and the lexical groundedness proxy run on every change. The report shows these metrics as unavailable and names this waiver.",
+      "follow_up": "Calibrate a judge once a real model is provisioned (Azure OpenAI, issue 6).",
+      "approved_by": ["oyeniffy"],
+      "expires": "2027-03-31"
+    }
+  ]
+}

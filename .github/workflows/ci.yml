@@ -43,8 +43,8 @@ jobs:
           cache: pip
           cache-dependency-path: pyproject.toml
       - run: pip install -e .
-      - name: Run the evaluation (report only, nothing gates yet)
-        run: python -m rag_platform.evaluation --out eval-report
+      - name: Run the evaluation and the gate (fails the build if the gate fails)
+        run: python -m rag_platform.evaluation --gate --out eval-report
       - name: Show the report on the run summary
         if: always()
         run: |
