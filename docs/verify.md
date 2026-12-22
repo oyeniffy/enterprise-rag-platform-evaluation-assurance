@@ -75,7 +75,7 @@ never returning another tenant's data. See [adding an adapter](adding-an-adapter
 **Real now:** the API and its error handling, access control, the ingestion pipeline and its
 state machine, retries and dead-lettering, input validation, deletion, the query pipeline
 (see [the query pipeline](query-pipeline.md)), the evaluation pipeline on a 33-case golden set
-(see [evaluation](evaluation.md)), the hardened container, the tests and the CI.
+(see [evaluation](evaluation.md)), the assurance gate that fails a build on a safety failure or a regression (see [assurance gates](assurance-gates.md)), the hardened container, the tests and the CI.
 
 **Not proven yet:** answer quality. The stand-in model and embedder prove the wiring and the
 security behaviour, not how good the answers are. The first evaluation run found a lenient relevance threshold
