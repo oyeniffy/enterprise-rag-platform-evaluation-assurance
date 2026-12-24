@@ -25,4 +25,9 @@ variable "alert_emails" {
     condition     = length(var.alert_emails) > 0
     error_message = "At least one alert email is required so a budget breach cannot go unnoticed."
   }
+
+  validation {
+    condition     = alltrue([for e in var.alert_emails : can(regex("^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$", e))])
+    error_message = "Each alert email must look like name@example.com."
+  }
 }
