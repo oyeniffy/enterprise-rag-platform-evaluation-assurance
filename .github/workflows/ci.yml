@@ -68,3 +68,15 @@ jobs:
           python-version: "3.12"
       - run: pip install pre-commit
       - run: pre-commit run --all-files
+
+  terraform:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: hashicorp/setup-terraform@v4
+        with:
+          terraform_version: "1.17.3"
+      - run: terraform fmt -check -recursive infra
+      - run: terraform -chdir=infra/azure/dev init -backend=false -input=false
+      - run: terraform -chdir=infra/azure/dev validate
+
