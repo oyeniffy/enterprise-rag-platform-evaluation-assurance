@@ -42,7 +42,7 @@ jobs:
         run: docker compose logs api
       - name: Keep the transcript
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: demo-transcript
           path: docs/evidence/demo-*.txt
