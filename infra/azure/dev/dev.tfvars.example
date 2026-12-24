@@ -1,0 +1,5 @@
+# Copy to dev.tfvars (git-ignored) if you want to override a default. Never commit real values.
+# The alert emails are NOT set here: export TF_VAR_alert_emails='["you@example.com"]' instead.
+location      = "uksouth"
+environment   = "dev"
+budget_amount = 100

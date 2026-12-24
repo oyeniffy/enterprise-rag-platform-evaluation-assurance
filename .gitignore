@@ -46,3 +46,11 @@ Thumbs.db
 
 # Generated evaluation output
 eval-report/
+
+# Terraform state and variable files can hold secrets: never commit them
+*.tfplan
+tfplan
+crash.*.log
+*_override.tf
+backend.hcl
+!backend.hcl.example
