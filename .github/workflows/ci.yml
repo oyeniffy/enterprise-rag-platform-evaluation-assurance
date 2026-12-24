@@ -79,4 +79,3 @@ jobs:
       - run: terraform fmt -check -recursive infra
       - run: terraform -chdir=infra/azure/dev init -backend=false -input=false
       - run: terraform -chdir=infra/azure/dev validate
-
