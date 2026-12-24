@@ -12,6 +12,8 @@ Terraform cannot create the storage that holds its own state, so a script does i
 
 ```bash
 az login
+az provider register -n Microsoft.Storage --wait   # new subscriptions only
+az provider register -n Microsoft.Network --wait   # new subscriptions only
 bash infra/azure/bootstrap.sh
 ```
 
