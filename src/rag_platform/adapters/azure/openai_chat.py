@@ -16,9 +16,9 @@ from rag_platform.ports.errors import (
     AuthenticationError,
     AuthorizationError,
     ConfigurationError,
+    ContentBlockedError,
     InvalidRequestError,
     ModelTimeoutError,
-    PermanentError,
     TransientError,
 )
 
@@ -45,6 +45,8 @@ def _port_errors() -> Iterator[None]:
     except openai.NotFoundError as exc:
         raise ConfigurationError("model deployment or endpoint not found") from exc
     except openai.BadRequestError as exc:
+        if exc.code == "content_filter":
+            raise ContentBlockedError("the model's content filter blocked the prompt") from exc
         raise InvalidRequestError("the model rejected the request") from exc
 
 
@@ -79,7 +81,7 @@ class AzureOpenAIChatModel:
                 response = await client.chat.completions.create(**self._arguments(request))
         choice = response.choices[0]
         if choice.finish_reason == "content_filter":
-            raise PermanentError("the model's content filter blocked the answer")
+            raise ContentBlockedError("the model's content filter blocked the answer")
         usage = response.usage
         return ChatResult(
             text=choice.message.content or "",
@@ -97,6 +99,6 @@ class AzureOpenAIChatModel:
                 if not chunk.choices:
                     continue
                 if chunk.choices[0].finish_reason == "content_filter":
-                    raise PermanentError("the model's content filter blocked the answer")
+                    raise ContentBlockedError("the model's content filter blocked the answer")
                 if text := chunk.choices[0].delta.content:
                     yield text

@@ -113,3 +113,10 @@ async def test_stream_yields_fragments() -> None:
         lambda _: httpx.Response(200, text=body, headers={"content-type": "text/event-stream"})
     )
     assert "".join([part async for part in model.stream(REQUEST)]) == "ready"
+
+
+async def test_a_filtered_prompt_is_reported_as_blocked_content() -> None:
+    body = {"error": {"code": "content_filter", "message": "filtered"}}
+    model = _model(lambda _: httpx.Response(400, json=body))
+    with pytest.raises(errors.ContentBlockedError):
+        await model.complete(REQUEST)
