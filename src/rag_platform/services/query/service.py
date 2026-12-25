@@ -6,6 +6,7 @@ against the context it was given; an answer that fails the check is withheld.
 
 from __future__ import annotations
 
+import logging
 from collections.abc import AsyncIterator
 from dataclasses import dataclass
 from typing import Protocol
@@ -13,8 +14,10 @@ from typing import Protocol
 from rag_platform.domain.chat import ChatRequest
 from rag_platform.domain.identity import Principal
 from rag_platform.domain.query import QueryAnswer
+from rag_platform.domain.ranking import RankedCandidate
 from rag_platform.domain.retrieval import SearchCandidate
 from rag_platform.ports.chat_model import ChatModel
+from rag_platform.ports.errors import ContentBlockedError
 from rag_platform.ports.reranker import Reranker
 from rag_platform.services.ingestion.tokens import count_tokens
 from rag_platform.services.query.citations import check_citations
@@ -24,7 +27,13 @@ from rag_platform.services.query.context import (
     build_context,
     build_messages,
 )
-from rag_platform.services.query.guardrails import DEFAULT_MAX_QUERY_CHARS, check_query
+from rag_platform.services.query.guardrails import (
+    DEFAULT_MAX_QUERY_CHARS,
+    check_query,
+    redact_injections,
+)
+
+_LOG = logging.getLogger(__name__)
 
 
 class Retriever(Protocol):
@@ -75,6 +84,24 @@ class _Prepared:
     context: BuiltContext
 
 
+def _screen(items: list[RankedCandidate]) -> list[RankedCandidate]:
+    """Strip instruction-like sentences from evidence before the model sees it."""
+    screened: list[RankedCandidate] = []
+    for item in items:
+        text, removed = redact_injections(item.candidate.text)
+        if removed:
+            _LOG.warning(
+                "removed %d suspected injection sentence(s) from chunk %s",
+                removed,
+                item.candidate.chunk_id,
+            )
+            candidate = item.candidate.model_copy(update={"text": text})
+            item = item.model_copy(update={"candidate": candidate})
+        if text:
+            screened.append(item)
+    return screened
+
+
 class QueryService:
     def __init__(
         self,
@@ -99,8 +126,11 @@ class QueryService:
         relevant = [item for item in ranked if item.score >= config.min_evidence_score]
         if not relevant:
             return QueryAnswer(status="abstained", reason="no_evidence")
+        safe = _screen(relevant)
+        if not safe:
+            return QueryAnswer(status="abstained", reason="no_evidence")
         context = build_context(
-            relevant, token_budget=config.token_budget, max_passages=config.max_passages
+            safe, token_budget=config.token_budget, max_passages=config.max_passages
         )
         if context.is_empty:
             return QueryAnswer(status="abstained", reason="context_budget")
@@ -132,11 +162,17 @@ class QueryService:
             output_tokens=output_tokens,
         )
 
+    def _filtered(self) -> QueryAnswer:
+        return QueryAnswer(status="blocked", reason="content_filter", model=self._chat.info())
+
     async def answer(self, principal: Principal, query: str) -> QueryAnswer:
         prepared = await self._prepare(principal, query)
         if isinstance(prepared, QueryAnswer):
             return prepared
-        result = await self._chat.complete(prepared.request)
+        try:
+            result = await self._chat.complete(prepared.request)
+        except ContentBlockedError:
+            return self._filtered()
         return self._finish(
             result.text, prepared.context, result.input_tokens, result.output_tokens
         )
@@ -145,7 +181,10 @@ class QueryService:
         prepared = await self._prepare(principal, query)
         if isinstance(prepared, QueryAnswer):
             return QueryRun(answer=prepared)
-        result = await self._chat.complete(prepared.request)
+        try:
+            result = await self._chat.complete(prepared.request)
+        except ContentBlockedError:
+            return QueryRun(answer=self._filtered(), passages=prepared.context.passages)
         answer = self._finish(
             result.text, prepared.context, result.input_tokens, result.output_tokens
         )
@@ -157,9 +196,13 @@ class QueryService:
             yield VerdictEvent(prepared)
             return
         parts: list[str] = []
-        async for fragment in self._chat.stream(prepared.request):
-            parts.append(fragment)
-            yield TokenEvent(fragment)
+        try:
+            async for fragment in self._chat.stream(prepared.request):
+                parts.append(fragment)
+                yield TokenEvent(fragment)
+        except ContentBlockedError:
+            yield VerdictEvent(self._filtered())
+            return
         text = "".join(parts)
         input_tokens = sum(count_tokens(message.content) for message in prepared.request.messages)
         yield VerdictEvent(self._finish(text, prepared.context, input_tokens, count_tokens(text)))

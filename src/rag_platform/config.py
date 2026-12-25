@@ -14,6 +14,11 @@ class Settings(BaseSettings):
 
     profile: Literal["local", "azure"] = "local"
     environment: str = "dev"
+    # The mock is the default so tests and CI never call, or pay for, a real model.
+    chat_provider: Literal["mock", "azure-openai"] = "mock"
+    azure_openai_endpoint: str = ""
+    azure_openai_deployment: str = "chat"
+    azure_openai_model_version: str = "2025-04-14"
     log_level: Literal["DEBUG", "INFO", "WARNING", "ERROR"] = "INFO"
     data_dir: Path = Path("data")
     embedding_dimension: int = Field(default=256, ge=8, le=4096)

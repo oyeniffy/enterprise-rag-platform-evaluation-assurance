@@ -64,6 +64,10 @@ class ModelTimeoutError(TransientError):
     """The model call exceeded its timeout."""
 
 
+class ContentBlockedError(PermanentError):
+    """The model provider's content filter refused the prompt or the answer."""
+
+
 class SecretNotFoundError(PortError):
     """The named secret is not configured."""
 

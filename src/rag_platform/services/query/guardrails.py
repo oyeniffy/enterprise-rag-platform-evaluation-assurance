@@ -13,6 +13,8 @@ import unicodedata
 from dataclasses import dataclass
 
 DEFAULT_MAX_QUERY_CHARS = 2000
+# Sentence ends and blank lines. A single newline is not a break, so wrapped text still matches.
+_SENTENCE_BREAK = re.compile(r"((?<=[.!?])\s+|\n\s*\n)")
 
 _INJECTION_PATTERNS = tuple(
     re.compile(pattern, re.IGNORECASE)
@@ -52,3 +54,20 @@ def check_query(query: str, max_chars: int = DEFAULT_MAX_QUERY_CHARS) -> Guardra
     if any(pattern.search(cleaned) for pattern in _INJECTION_PATTERNS):
         return GuardrailVerdict(allowed=False, reason="prompt_injection")
     return GuardrailVerdict(allowed=True, query=cleaned)
+
+
+def redact_injections(text: str) -> tuple[str, int]:
+    """Remove sentences in retrieved text that match the injection patterns.
+
+    Returns the remaining text and the number of sentences removed. The stored document is
+    not changed. Rewording can get past this, so it is one layer, not the only one.
+    """
+    parts = _SENTENCE_BREAK.split(text)
+    kept: list[str] = []
+    removed = 0
+    for sentence, separator in zip(parts[::2], [*parts[1::2], ""], strict=True):
+        if any(pattern.search(_clean(sentence)) for pattern in _INJECTION_PATTERNS):
+            removed += 1
+        else:
+            kept.append(sentence + separator)
+    return ("".join(kept).strip() if removed else text), removed
