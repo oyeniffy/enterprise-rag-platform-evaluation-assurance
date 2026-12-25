@@ -15,6 +15,9 @@ dependencies = [
     "pydantic>=2.8",
     "pydantic-settings>=2.4",
     "pyjwt>=2.9",
+    "openai>=1.106",
+    "azure-identity>=1.19",
+    "aiohttp>=3.9",
 ]
 
 [project.optional-dependencies]
