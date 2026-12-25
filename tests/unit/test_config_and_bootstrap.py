@@ -53,3 +53,19 @@ async def test_the_local_container_is_ready_and_creates_its_data_directory(
     container = await build_container(settings, secrets=EnvSecretProvider(env=GOOD_ENV))
     assert settings.data_dir.is_dir()
     assert set((await check_readiness(container)).values()) == {"ok"}
+
+
+async def test_the_azure_model_needs_an_endpoint(tmp_path: Path) -> None:
+    settings = Settings(chat_provider="azure-openai", data_dir=tmp_path)
+    with pytest.raises(ConfigurationError, match="RAG_AZURE_OPENAI_ENDPOINT"):
+        await build_container(settings, secrets=EnvSecretProvider(env=GOOD_ENV))
+
+
+async def test_the_azure_model_can_be_selected(tmp_path: Path) -> None:
+    settings = Settings(
+        chat_provider="azure-openai",
+        azure_openai_endpoint="https://example.invalid/",
+        data_dir=tmp_path,
+    )
+    container = await build_container(settings, secrets=EnvSecretProvider(env=GOOD_ENV))
+    assert container.chat_model.info().provider == "azure-openai"

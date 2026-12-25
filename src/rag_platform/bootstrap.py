@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
+from rag_platform.adapters.azure.openai_chat import AzureOpenAIChatModel
 from rag_platform.adapters.local.dev_tokens import DevTokenValidator
 from rag_platform.adapters.local.env_secrets import EnvSecretProvider
 from rag_platform.adapters.local.filesystem_blob import FilesystemBlobStore
@@ -52,6 +53,18 @@ class Container:
     query: QueryService
 
 
+def _chat_model(settings: Settings) -> ChatModel:
+    if settings.chat_provider == "mock":
+        return MockChatModel()
+    if not settings.azure_openai_endpoint:
+        raise ConfigurationError("set RAG_AZURE_OPENAI_ENDPOINT to use the azure-openai model")
+    return AzureOpenAIChatModel.with_entra_id(
+        endpoint=settings.azure_openai_endpoint,
+        deployment=settings.azure_openai_deployment,
+        version=settings.azure_openai_model_version,
+    )
+
+
 async def build_container(settings: Settings, secrets: SecretProvider | None = None) -> Container:
     if settings.profile != "local":
         raise ConfigurationError("the azure profile arrives with the Azure adapters milestone")
@@ -71,7 +84,7 @@ async def build_container(settings: Settings, secrets: SecretProvider | None = N
     job_queue = InMemoryJobQueue(max_attempts=_MAX_ATTEMPTS)
     parsers = [TextParser()]
     chunker = ChunkerConfig()
-    chat_model = MockChatModel()
+    chat_model = _chat_model(settings)
     retrieval = RetrievalService(embedder=embedder, index=vector_index, metadata=metadata_store)
     query = QueryService(
         retrieval=retrieval,
