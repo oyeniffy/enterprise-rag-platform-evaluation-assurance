@@ -1,0 +1,70 @@
+# Short-lived demo on AKS. scripts/aks_deploy.sh fills in the __PLACEHOLDERS__.
+# One replica only: the index and metadata are still held in memory.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: rag
+  labels:
+    pod-security.kubernetes.io/enforce: restricted
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: rag-app
+  namespace: rag
+  annotations:
+    azure.workload.identity/client-id: "__CLIENT_ID__"
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: rag-api
+  namespace: rag
+spec:
+  replicas: 1
+  selector:
+    matchLabels: {app: rag-api}
+  template:
+    metadata:
+      labels:
+        app: rag-api
+        azure.workload.identity/use: "true"
+    spec:
+      serviceAccountName: rag-app
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        fsGroup: 10001
+        seccompProfile: {type: RuntimeDefault}
+      containers:
+        - name: api
+          image: "__IMAGE__"
+          ports:
+            - containerPort: 8000
+          env:
+            - {name: RAG_ENVIRONMENT, value: dev}
+            - {name: RAG_CHAT_PROVIDER, value: azure-openai}
+            - {name: RAG_EMBEDDING_PROVIDER, value: azure-openai}
+            - {name: RAG_AZURE_OPENAI_ENDPOINT, value: "__ENDPOINT__"}
+            - name: RAG_SECRET_DEV_TOKEN_SECRET
+              valueFrom:
+                secretKeyRef: {name: rag-dev-token, key: secret}
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: {drop: [ALL]}
+          resources:
+            requests: {cpu: 100m, memory: 256Mi}
+            limits: {cpu: "1", memory: 512Mi}
+          readinessProbe:
+            httpGet: {path: /readyz, port: 8000}
+          livenessProbe:
+            httpGet: {path: /healthz, port: 8000}
+          volumeMounts:
+            - {name: tmp, mountPath: /tmp}
+            - {name: data, mountPath: /app/data}
+      volumes:
+        - {name: tmp, emptyDir: {}}
+        - {name: data, emptyDir: {}}
