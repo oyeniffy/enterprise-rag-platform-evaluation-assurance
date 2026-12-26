@@ -5,6 +5,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 from rag_platform.adapters.azure.openai_chat import AzureOpenAIChatModel
+from rag_platform.adapters.azure.openai_embedder import AzureOpenAIEmbedder
 from rag_platform.adapters.local.dev_tokens import DevTokenValidator
 from rag_platform.adapters.local.env_secrets import EnvSecretProvider
 from rag_platform.adapters.local.filesystem_blob import FilesystemBlobStore
@@ -65,6 +66,19 @@ def _chat_model(settings: Settings) -> ChatModel:
     )
 
 
+def _embedder(settings: Settings) -> Embedder:
+    if settings.embedding_provider == "hash":
+        return HashEmbedder(settings.embedding_dimension)
+    if not settings.azure_openai_endpoint:
+        raise ConfigurationError("set RAG_AZURE_OPENAI_ENDPOINT to use azure-openai embeddings")
+    return AzureOpenAIEmbedder.with_entra_id(
+        endpoint=settings.azure_openai_endpoint,
+        deployment=settings.azure_openai_embedding_deployment,
+        model=settings.azure_openai_embedding_model,
+        dimension=settings.embedding_dimension,
+    )
+
+
 async def build_container(settings: Settings, secrets: SecretProvider | None = None) -> Container:
     if settings.profile != "local":
         raise ConfigurationError("the azure profile arrives with the Azure adapters milestone")
@@ -75,7 +89,7 @@ async def build_container(settings: Settings, secrets: SecretProvider | None = N
         raise ConfigurationError(
             "RAG_SECRET_DEV_TOKEN_SECRET is not set. 'make up' creates a .env file with one."
         ) from None
-    embedder = HashEmbedder(settings.embedding_dimension)
+    embedder = _embedder(settings)
     info = embedder.info()
     settings.data_dir.mkdir(parents=True, exist_ok=True)
     vector_index = InMemoryVectorIndex(dimension=info.dimension, fingerprint=info.fingerprint)

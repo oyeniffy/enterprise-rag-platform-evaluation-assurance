@@ -26,7 +26,7 @@ _SCOPE = "https://cognitiveservices.azure.com/.default"
 
 
 @contextmanager
-def _port_errors() -> Iterator[None]:
+def port_errors() -> Iterator[None]:
     """Map SDK failures onto port errors without copying provider messages."""
     try:
         yield
@@ -76,7 +76,7 @@ class AzureOpenAIChatModel:
 
     async def complete(self, request: ChatRequest) -> ChatResult:
         client = self._client.with_options(timeout=request.timeout_s, max_retries=0)
-        with _port_errors():
+        with port_errors():
             async with asyncio.timeout(request.timeout_s):
                 response = await client.chat.completions.create(**self._arguments(request))
         choice = response.choices[0]
@@ -93,7 +93,7 @@ class AzureOpenAIChatModel:
 
     async def stream(self, request: ChatRequest) -> AsyncIterator[str]:
         client = self._client.with_options(timeout=request.timeout_s, max_retries=0)
-        with _port_errors():
+        with port_errors():
             chunks = await client.chat.completions.create(**self._arguments(request), stream=True)
             async for chunk in chunks:
                 if not chunk.choices:

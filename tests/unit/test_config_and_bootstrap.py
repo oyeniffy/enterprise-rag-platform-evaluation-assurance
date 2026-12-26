@@ -69,3 +69,13 @@ async def test_the_azure_model_can_be_selected(tmp_path: Path) -> None:
     )
     container = await build_container(settings, secrets=EnvSecretProvider(env=GOOD_ENV))
     assert container.chat_model.info().provider == "azure-openai"
+
+
+async def test_azure_embeddings_can_be_selected(tmp_path: Path) -> None:
+    settings = Settings(
+        embedding_provider="azure-openai",
+        azure_openai_endpoint="https://example.invalid/",
+        data_dir=tmp_path,
+    )
+    container = await build_container(settings, secrets=EnvSecretProvider(env=GOOD_ENV))
+    assert container.embedder.info().fingerprint == "azure-openai:text-embedding-3-small:256"
