@@ -62,3 +62,27 @@ output "openai_deployment" {
 output "key_vault_name" {
   value = azurerm_key_vault.app.name
 }
+
+resource "azurerm_cognitive_deployment" "embedding" {
+  name                   = "embedding"
+  cognitive_account_id   = azurerm_cognitive_account.openai.id
+  version_upgrade_option = "NoAutoUpgrade" # changing the model means re-indexing
+
+  model {
+    format  = "OpenAI"
+    name    = "text-embedding-3-small"
+    version = "1"
+  }
+
+  sku {
+    name     = "GlobalStandard"
+    capacity = 50 # thousand tokens per minute
+  }
+
+  # Azure rejects two deployment changes on one account at the same time.
+  depends_on = [azurerm_cognitive_deployment.chat]
+}
+
+output "openai_embedding_deployment" {
+  value = azurerm_cognitive_deployment.embedding.name
+}
