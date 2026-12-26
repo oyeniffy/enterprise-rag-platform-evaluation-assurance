@@ -56,7 +56,7 @@ async def test_the_local_container_is_ready_and_creates_its_data_directory(
 
 
 async def test_the_azure_model_needs_an_endpoint(tmp_path: Path) -> None:
-    settings = Settings(chat_provider="azure-openai", data_dir=tmp_path)
+    settings = Settings(chat_provider="azure-openai", azure_openai_endpoint="", data_dir=tmp_path)
     with pytest.raises(ConfigurationError, match="RAG_AZURE_OPENAI_ENDPOINT"):
         await build_container(settings, secrets=EnvSecretProvider(env=GOOD_ENV))
 
