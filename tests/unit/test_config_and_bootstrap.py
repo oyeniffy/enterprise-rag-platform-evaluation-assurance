@@ -56,7 +56,7 @@ async def test_the_local_container_is_ready_and_creates_its_data_directory(
 
 
 async def test_the_azure_model_needs_an_endpoint(tmp_path: Path) -> None:
-    settings = Settings(chat_provider="azure-openai", data_dir=tmp_path)
+    settings = Settings(chat_provider="azure-openai", azure_openai_endpoint="", data_dir=tmp_path)
     with pytest.raises(ConfigurationError, match="RAG_AZURE_OPENAI_ENDPOINT"):
         await build_container(settings, secrets=EnvSecretProvider(env=GOOD_ENV))
 
@@ -69,3 +69,13 @@ async def test_the_azure_model_can_be_selected(tmp_path: Path) -> None:
     )
     container = await build_container(settings, secrets=EnvSecretProvider(env=GOOD_ENV))
     assert container.chat_model.info().provider == "azure-openai"
+
+
+async def test_azure_embeddings_can_be_selected(tmp_path: Path) -> None:
+    settings = Settings(
+        embedding_provider="azure-openai",
+        azure_openai_endpoint="https://example.invalid/",
+        data_dir=tmp_path,
+    )
+    container = await build_container(settings, secrets=EnvSecretProvider(env=GOOD_ENV))
+    assert container.embedder.info().fingerprint == "azure-openai:text-embedding-3-small:256"
