@@ -15,6 +15,7 @@ from rag_platform.adapters.local.memory_index import InMemoryVectorIndex
 from rag_platform.adapters.local.memory_metadata import InMemoryMetadataStore
 from rag_platform.adapters.local.memory_queue import InMemoryJobQueue
 from rag_platform.adapters.local.mock_chat import MockChatModel
+from rag_platform.adapters.local.retrieval_reranker import RetrievalScoreReranker
 from rag_platform.adapters.local.text_parser import TextParser
 from rag_platform.config import Settings
 from rag_platform.ports.auth import TokenValidator
@@ -102,7 +103,9 @@ async def build_container(settings: Settings, secrets: SecretProvider | None = N
     retrieval = RetrievalService(embedder=embedder, index=vector_index, metadata=metadata_store)
     query = QueryService(
         retrieval=retrieval,
-        reranker=LexicalReranker(),
+        reranker=LexicalReranker()
+        if settings.query_reranker == "lexical"
+        else RetrievalScoreReranker(),
         chat_model=chat_model,
         config=QueryConfig(
             token_budget=settings.query_token_budget,
