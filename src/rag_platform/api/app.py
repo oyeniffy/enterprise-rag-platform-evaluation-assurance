@@ -8,9 +8,9 @@ from contextlib import asynccontextmanager, suppress
 
 from fastapi import FastAPI
 
-from rag_platform import __version__
+from rag_platform import __version__, telemetry
 from rag_platform.api.errors import install_error_handlers
-from rag_platform.api.logging_setup import configure_logging
+from rag_platform.api.logging_setup import JsonFormatter, RedactionFilter, configure_logging
 from rag_platform.api.middleware import BodyLimitMiddleware, RequestContextMiddleware
 from rag_platform.api.routes import documents, health, identity, query, search
 from rag_platform.bootstrap import Container, build_container
@@ -20,6 +20,9 @@ from rag_platform.config import Settings
 def create_app(settings: Settings | None = None, container: Container | None = None) -> FastAPI:
     settings = settings or Settings()
     configure_logging(settings.log_level)
+    telemetry.configure(
+        settings.otlp_endpoint, formatter=JsonFormatter(), redaction=RedactionFilter()
+    )
     production = settings.environment == "prod"
 
     @asynccontextmanager
@@ -39,6 +42,7 @@ def create_app(settings: Settings | None = None, container: Container | None = N
                 worker_task.cancel()
                 with suppress(asyncio.CancelledError):
                     await worker_task
+            telemetry.shutdown()
 
     app = FastAPI(
         title="Enterprise RAG Platform",

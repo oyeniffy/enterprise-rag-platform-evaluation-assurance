@@ -15,6 +15,7 @@ from fastapi import HTTPException
 from starlette.datastructures import Headers, MutableHeaders
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
+from rag_platform import telemetry
 from rag_platform.api.logging_setup import request_id_var
 
 logger = logging.getLogger("rag_platform.access")
@@ -48,8 +49,16 @@ class RequestContextMiddleware:
             await send(message)
 
         try:
-            await self.app(scope, receive, send_with_headers)
+            with telemetry.stage("http.request", method=scope["method"]) as span:
+                await self.app(scope, receive, send_with_headers)
+                span.set_attribute("status", status)
         finally:
+            # The route template, not the path: ids must not become metric labels.
+            route = getattr(scope.get("route"), "path", "unmatched")
+            telemetry.instruments().requests.record(
+                time.perf_counter() - started,
+                {"method": scope["method"], "route": route, "status": status},
+            )
             logger.info(
                 "request completed",
                 extra={

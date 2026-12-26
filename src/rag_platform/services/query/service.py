@@ -11,6 +11,7 @@ from collections.abc import AsyncIterator
 from dataclasses import dataclass
 from typing import Protocol
 
+from rag_platform import telemetry
 from rag_platform.domain.chat import ChatRequest
 from rag_platform.domain.identity import Principal
 from rag_platform.domain.query import QueryAnswer
@@ -90,6 +91,7 @@ def _screen(items: list[RankedCandidate]) -> list[RankedCandidate]:
     for item in items:
         text, removed = redact_injections(item.candidate.text)
         if removed:
+            telemetry.instruments().removed.add(removed)
             _LOG.warning(
                 "removed %d suspected injection sentence(s) from chunk %s",
                 removed,
@@ -121,8 +123,13 @@ class QueryService:
         verdict = check_query(query, config.max_query_chars)
         if not verdict.allowed:
             return QueryAnswer(status="blocked", reason=verdict.reason)
-        candidates = await self._retrieval.retrieve(principal, verdict.query, config.rerank_pool)
-        ranked = await self._reranker.rerank(verdict.query, candidates, config.rerank_pool)
+        with telemetry.stage("rag.retrieve") as span:
+            candidates = await self._retrieval.retrieve(
+                principal, verdict.query, config.rerank_pool
+            )
+            span.set_attribute("candidates", len(candidates))
+        with telemetry.stage("rag.rerank"):
+            ranked = await self._reranker.rerank(verdict.query, candidates, config.rerank_pool)
         relevant = [item for item in ranked if item.score >= config.min_evidence_score]
         if not relevant:
             return QueryAnswer(status="abstained", reason="no_evidence")
@@ -165,12 +172,27 @@ class QueryService:
     def _filtered(self) -> QueryAnswer:
         return QueryAnswer(status="blocked", reason="content_filter", model=self._chat.info())
 
+    @staticmethod
+    def _record(answer: QueryAnswer) -> QueryAnswer:
+        instruments = telemetry.instruments()
+        instruments.outcomes.add(1, {"status": answer.status, "reason": answer.reason or "none"})
+        if answer.input_tokens:
+            instruments.tokens.add(answer.input_tokens, {"direction": "input"})
+        if answer.output_tokens:
+            instruments.tokens.add(answer.output_tokens, {"direction": "output"})
+        return answer
+
     async def answer(self, principal: Principal, query: str) -> QueryAnswer:
+        with telemetry.stage("rag.query"):
+            return self._record(await self._answer(principal, query))
+
+    async def _answer(self, principal: Principal, query: str) -> QueryAnswer:
         prepared = await self._prepare(principal, query)
         if isinstance(prepared, QueryAnswer):
             return prepared
         try:
-            result = await self._chat.complete(prepared.request)
+            with telemetry.stage("rag.model"):
+                result = await self._chat.complete(prepared.request)
         except ContentBlockedError:
             return self._filtered()
         return self._finish(
@@ -178,11 +200,18 @@ class QueryService:
         )
 
     async def answer_with_context(self, principal: Principal, query: str) -> QueryRun:
+        with telemetry.stage("rag.query"):
+            run = await self._answer_with_context(principal, query)
+            self._record(run.answer)
+            return run
+
+    async def _answer_with_context(self, principal: Principal, query: str) -> QueryRun:
         prepared = await self._prepare(principal, query)
         if isinstance(prepared, QueryAnswer):
             return QueryRun(answer=prepared)
         try:
-            result = await self._chat.complete(prepared.request)
+            with telemetry.stage("rag.model"):
+                result = await self._chat.complete(prepared.request)
         except ContentBlockedError:
             return QueryRun(answer=self._filtered(), passages=prepared.context.passages)
         answer = self._finish(
@@ -193,7 +222,7 @@ class QueryService:
     async def stream(self, principal: Principal, query: str) -> AsyncIterator[QueryEvent]:
         prepared = await self._prepare(principal, query)
         if isinstance(prepared, QueryAnswer):
-            yield VerdictEvent(prepared)
+            yield VerdictEvent(self._record(prepared))
             return
         parts: list[str] = []
         try:
@@ -201,8 +230,9 @@ class QueryService:
                 parts.append(fragment)
                 yield TokenEvent(fragment)
         except ContentBlockedError:
-            yield VerdictEvent(self._filtered())
+            yield VerdictEvent(self._record(self._filtered()))
             return
         text = "".join(parts)
         input_tokens = sum(count_tokens(message.content) for message in prepared.request.messages)
-        yield VerdictEvent(self._finish(text, prepared.context, input_tokens, count_tokens(text)))
+        answer = self._finish(text, prepared.context, input_tokens, count_tokens(text))
+        yield VerdictEvent(self._record(answer))
