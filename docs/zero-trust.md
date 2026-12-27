@@ -7,11 +7,15 @@ What is enforced, how it was checked, and what it does not cover.
 | Identity | Role | Scope | Why |
 |---|---|---|---|
 | Application (workload identity) | Cognitive Services OpenAI User | The Azure OpenAI account | Call the models, nothing else |
+| Developer running evaluations | Search Service and Search Index Data Contributor | The AI Search service | Create the index and use it |
 | AKS kubelet | AcrPull | The container registry | Pull the image |
 | Developer running evaluations | Cognitive Services OpenAI User | The Azure OpenAI account | Run real-model tests with their own sign-in |
 
 Azure OpenAI has API keys turned off (`local_auth_enabled = false`), so there is no model
 key to store or leak. The registry's admin account is turned off.
+
+AI Search also has API keys turned off (`local_authentication_enabled = false`). The free tier
+has no private endpoint. The AKS application identity has no search role yet.
 
 ## Workload
 
