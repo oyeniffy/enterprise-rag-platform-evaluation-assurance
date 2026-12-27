@@ -79,3 +79,9 @@ async def test_azure_embeddings_can_be_selected(tmp_path: Path) -> None:
     )
     container = await build_container(settings, secrets=EnvSecretProvider(env=GOOD_ENV))
     assert container.embedder.info().fingerprint == "azure-openai:text-embedding-3-small:256"
+
+
+async def test_azure_search_needs_an_endpoint(tmp_path: Path) -> None:
+    settings = Settings(index_provider="azure-search", azure_search_endpoint="", data_dir=tmp_path)
+    with pytest.raises(ConfigurationError, match="RAG_AZURE_SEARCH_ENDPOINT"):
+        await build_container(settings, secrets=EnvSecretProvider(env=GOOD_ENV))
