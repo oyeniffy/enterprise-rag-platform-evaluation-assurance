@@ -21,3 +21,7 @@ output "app_client_id" {
 output "openai_endpoint" {
   value = data.azurerm_cognitive_account.openai.endpoint
 }
+
+output "search_endpoint" {
+  value = "https://${data.azurerm_search_service.app.name}.search.windows.net"
+}

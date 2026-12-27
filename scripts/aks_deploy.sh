@@ -12,7 +12,8 @@ az aks get-credentials --resource-group "$(out resource_group_name)" \
 render() {
   sed -e "s|__CLIENT_ID__|$(out app_client_id)|" \
     -e "s|__IMAGE__|$(out registry_login_server)/rag-api:demo|" \
-    -e "s|__ENDPOINT__|$(out openai_endpoint)|" deploy/aks/app.yaml
+    -e "s|__ENDPOINT__|$(out openai_endpoint)|" \
+    -e "s|__SEARCH__|$(out search_endpoint)|" deploy/aks/app.yaml
 }
 
 kubectl create namespace rag --dry-run=client -o yaml | kubectl apply -f -

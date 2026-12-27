@@ -1,5 +1,5 @@
 # Short-lived demo on AKS. scripts/aks_deploy.sh fills in the __PLACEHOLDERS__.
-# One replica only: the index and metadata are still held in memory.
+# One replica only: metadata and the job queue are still held in memory.
 apiVersion: v1
 kind: Namespace
 metadata:
@@ -48,6 +48,8 @@ spec:
             - {name: RAG_CHAT_PROVIDER, value: azure-openai}
             - {name: RAG_EMBEDDING_PROVIDER, value: azure-openai}
             - {name: RAG_AZURE_OPENAI_ENDPOINT, value: "__ENDPOINT__"}
+            - {name: RAG_INDEX_PROVIDER, value: azure-search}
+            - {name: RAG_AZURE_SEARCH_ENDPOINT, value: "__SEARCH__"}
             - name: RAG_SECRET_DEV_TOKEN_SECRET
               valueFrom:
                 secretKeyRef: {name: rag-dev-token, key: secret}

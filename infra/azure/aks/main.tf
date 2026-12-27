@@ -91,3 +91,16 @@ resource "azurerm_role_assignment" "openai" {
   role_definition_name = "Cognitive Services OpenAI User"
   principal_id         = azurerm_user_assigned_identity.app.principal_id
 }
+
+data "azurerm_search_service" "app" {
+  name                = "srch-ragplatform-dev-${local.suffix}"
+  resource_group_name = "rg-ragplatform-dev"
+}
+
+# The app creates its own index, so it needs both roles on this one service.
+resource "azurerm_role_assignment" "search" {
+  for_each             = toset(["Search Service Contributor", "Search Index Data Contributor"])
+  scope                = data.azurerm_search_service.app.id
+  role_definition_name = each.value
+  principal_id         = azurerm_user_assigned_identity.app.principal_id
+}
