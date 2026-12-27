@@ -67,3 +67,13 @@ def test_a_failed_stage_keeps_only_the_error_type(collected) -> None:
     (span,) = spans.get_finished_spans()
     assert span.status.description == "ValueError"
     assert SECRET not in span.to_json()
+
+
+def test_fast_stages_are_told_apart(collected) -> None:
+    _, reader = collected
+    with telemetry.stage("rag.rerank"):
+        pass
+    data = reader.get_metrics_data()
+    assert data is not None
+    (metric,) = data.resource_metrics[0].scope_metrics[0].metrics
+    assert min(metric.data.data_points[0].explicit_bounds) == 0.001

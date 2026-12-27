@@ -175,7 +175,7 @@ class QueryService:
     @staticmethod
     def _record(answer: QueryAnswer) -> QueryAnswer:
         instruments = telemetry.instruments()
-        instruments.outcomes.add(1, {"status": answer.status, "reason": answer.reason or "none"})
+        instruments.outcomes.add(1, {"status": answer.status, "reason": answer.reason or "cited"})
         if answer.input_tokens:
             instruments.tokens.add(answer.input_tokens, {"direction": "input"})
         if answer.output_tokens:

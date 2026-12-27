@@ -17,6 +17,8 @@ from opentelemetry.trace import Span, Status, StatusCode, TracerProvider
 from opentelemetry.util.types import AttributeValue
 
 _NAME = "rag_platform"
+# Seconds. The SDK's default buckets suit milliseconds and would hide every fast stage.
+_BUCKETS = [0.001, 0.0025, 0.005, 0.01, 0.025, 0.05, 0.1, 0.25, 0.5, 1, 2.5, 5, 10, 30]
 _SEVERITY = {"DEBUG": 5, "INFO": 9, "WARNING": 13, "ERROR": 17, "CRITICAL": 21}
 
 
@@ -26,8 +28,12 @@ class _Instruments:
     ) -> None:
         self.tracer = trace.get_tracer(_NAME, tracer_provider=tracers)
         meter = metrics.get_meter(_NAME, meter_provider=meters)
-        self.duration = meter.create_histogram("rag.stage.duration", unit="s")
-        self.requests = meter.create_histogram("rag.http.duration", unit="s")
+        self.duration = meter.create_histogram(
+            "rag.stage.duration", unit="s", explicit_bucket_boundaries_advisory=_BUCKETS
+        )
+        self.requests = meter.create_histogram(
+            "rag.http.duration", unit="s", explicit_bucket_boundaries_advisory=_BUCKETS
+        )
         self.outcomes = meter.create_counter("rag.query.outcomes")
         self.tokens = meter.create_counter("rag.model.tokens")
         self.removed = meter.create_counter("rag.injection.sentences_removed")
