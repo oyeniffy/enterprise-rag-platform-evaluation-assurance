@@ -37,6 +37,14 @@ jobs:
         run: docker compose up --build -d --wait
       - name: Run the end-to-end demo
         run: bash scripts/demo.sh --save
+      - name: Scan the image for known vulnerabilities
+        # Pinned to a commit: a tag can be moved to different code.
+        uses: anchore/scan-action@11983a512817154c80a9db660c1a184be7513ed6 # v7.4.3
+        with:
+          image: enterprise-rag-platform:local
+          severity-cutoff: high
+          only-fixed: true
+          output-format: table
       - name: Show the container logs if anything failed
         if: failure()
         run: docker compose logs api
