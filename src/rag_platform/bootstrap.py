@@ -6,6 +6,7 @@ from dataclasses import dataclass
 
 from rag_platform.adapters.azure.openai_chat import AzureOpenAIChatModel
 from rag_platform.adapters.azure.openai_embedder import AzureOpenAIEmbedder
+from rag_platform.adapters.azure.search_index import AzureSearchIndex
 from rag_platform.adapters.local.dev_tokens import DevTokenValidator
 from rag_platform.adapters.local.env_secrets import EnvSecretProvider
 from rag_platform.adapters.local.filesystem_blob import FilesystemBlobStore
@@ -80,6 +81,16 @@ def _embedder(settings: Settings) -> Embedder:
     )
 
 
+def _index(settings: Settings, dimension: int, fingerprint: str) -> VectorIndex:
+    if settings.index_provider == "memory":
+        return InMemoryVectorIndex(dimension=dimension, fingerprint=fingerprint)
+    if not settings.azure_search_endpoint:
+        raise ConfigurationError("set RAG_AZURE_SEARCH_ENDPOINT to use the azure-search index")
+    return AzureSearchIndex.with_entra_id(
+        endpoint=settings.azure_search_endpoint, dimension=dimension, fingerprint=fingerprint
+    )
+
+
 async def build_container(settings: Settings, secrets: SecretProvider | None = None) -> Container:
     if settings.profile != "local":
         raise ConfigurationError("the azure profile arrives with the Azure adapters milestone")
@@ -93,7 +104,7 @@ async def build_container(settings: Settings, secrets: SecretProvider | None = N
     embedder = _embedder(settings)
     info = embedder.info()
     settings.data_dir.mkdir(parents=True, exist_ok=True)
-    vector_index = InMemoryVectorIndex(dimension=info.dimension, fingerprint=info.fingerprint)
+    vector_index = _index(settings, info.dimension, info.fingerprint)
     blob_store = FilesystemBlobStore(settings.data_dir / "blobs")
     metadata_store = InMemoryMetadataStore()
     job_queue = InMemoryJobQueue(max_attempts=_MAX_ATTEMPTS)

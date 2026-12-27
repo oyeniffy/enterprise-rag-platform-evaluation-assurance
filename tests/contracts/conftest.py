@@ -33,6 +33,7 @@ from rag_platform.ports.metadata_store import MetadataStore
 from rag_platform.ports.parser import DocumentParser
 from rag_platform.ports.secrets import SecretProvider
 from rag_platform.ports.vector_index import VectorIndex
+from tests.fake_search import fake_azure_search_index
 
 DEV_SECRET = "d" * 48
 ISSUER = "contract-issuer"
@@ -65,8 +66,10 @@ def make_chat_model(request: pytest.FixtureRequest) -> Callable[..., ChatModel]:
     return lambda delay_s=0.0: MockChatModel(delay_s=delay_s)
 
 
-@pytest.fixture(params=["memory"])
+@pytest.fixture(params=["memory", "azure-search"])
 def make_index(request: pytest.FixtureRequest) -> Callable[..., VectorIndex]:
+    if request.param == "azure-search":
+        return fake_azure_search_index
     return lambda dimension=64, fingerprint="fp-1": InMemoryVectorIndex(
         dimension=dimension, fingerprint=fingerprint
     )

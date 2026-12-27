@@ -19,6 +19,8 @@ class Settings(BaseSettings):
     # The mock is the default so tests and CI never call, or pay for, a real model.
     chat_provider: Literal["mock", "azure-openai"] = "mock"
     embedding_provider: Literal["hash", "azure-openai"] = "hash"
+    index_provider: Literal["memory", "azure-search"] = "memory"
+    azure_search_endpoint: str = ""
     azure_openai_endpoint: str = ""
     azure_openai_embedding_deployment: str = "embedding"
     azure_openai_embedding_model: str = "text-embedding-3-small"
