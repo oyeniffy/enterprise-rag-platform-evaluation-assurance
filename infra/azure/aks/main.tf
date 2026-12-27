@@ -53,6 +53,14 @@ resource "azurerm_kubernetes_cluster" "app" {
   identity {
     type = "SystemAssigned"
   }
+
+  # Cilium enforces the NetworkPolicy objects; without an engine they are silently ignored.
+  network_profile {
+    network_plugin      = "azure"
+    network_plugin_mode = "overlay"
+    network_data_plane  = "cilium"
+    network_policy      = "cilium"
+  }
 }
 
 resource "azurerm_role_assignment" "pull" {
