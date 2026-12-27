@@ -13,6 +13,7 @@ import logging
 import random
 from collections.abc import Callable, Sequence
 
+from rag_platform import telemetry
 from rag_platform.domain.documents import Chunk, VersionState
 from rag_platform.domain.parsing import ChunkDraft
 from rag_platform.domain.retrieval import IndexedChunk, SearchRequest
@@ -105,16 +106,19 @@ class IngestionWorker:
             return False
         context = {"job_id": job.job_id, "job_kind": job.kind, "attempt": job.attempts}
         try:
-            if job.kind == INGEST_JOB:
-                await self._ingest(job)
-            elif job.kind == PURGE_JOB:
-                await self._purge(job)
-            else:
-                raise PermanentError("unknown job kind")
+            with telemetry.stage("rag.ingest", kind=job.kind, attempt=job.attempts):
+                if job.kind == INGEST_JOB:
+                    await self._ingest(job)
+                elif job.kind == PURGE_JOB:
+                    await self._purge(job)
+                else:
+                    raise PermanentError("unknown job kind")
             await self._queue.ack(job.job_id)
+            telemetry.instruments().jobs.add(1, {"kind": job.kind, "outcome": "completed"})
             logger.info("job completed", extra={"event": "job.completed", **context})
         except PermanentError as exc:
             reason = type(exc).__name__
+            telemetry.instruments().jobs.add(1, {"kind": job.kind, "outcome": "failed"})
             await self._mark_failed(job, reason)
             await self._queue.ack(job.job_id)  # retrying cannot help
             logger.warning(
@@ -122,6 +126,7 @@ class IngestionWorker:
             )
         except Exception as exc:
             reason = type(exc).__name__
+            telemetry.instruments().jobs.add(1, {"kind": job.kind, "outcome": "error"})
             if job.attempts >= self._max_attempts:
                 await self._mark_failed(job, f"retries_exhausted:{reason}")
                 await self._queue.nack(job.job_id, reason)  # the queue dead-letters it

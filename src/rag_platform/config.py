@@ -14,6 +14,8 @@ class Settings(BaseSettings):
 
     profile: Literal["local", "azure"] = "local"
     environment: str = "dev"
+    # e.g. http://localhost:4318. Empty means no telemetry leaves the process.
+    otlp_endpoint: str = ""
     # The mock is the default so tests and CI never call, or pay for, a real model.
     chat_provider: Literal["mock", "azure-openai"] = "mock"
     embedding_provider: Literal["hash", "azure-openai"] = "hash"
