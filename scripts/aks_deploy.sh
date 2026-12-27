@@ -23,4 +23,5 @@ if ! kubectl -n rag get secret rag-dev-token > /dev/null 2>&1; then
 fi
 render | kubectl apply -f -
 kubectl apply -f deploy/aks/network-policy.yaml
+kubectl apply -f deploy/aks/deny-apiserver.yaml
 kubectl -n rag rollout status deployment/rag-api --timeout=180s

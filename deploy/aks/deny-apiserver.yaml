@@ -1,0 +1,10 @@
+# The API server has a public address, so an ipBlock rule cannot exclude it. Deny it by name.
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: deny-api-server
+  namespace: rag
+spec:
+  endpointSelector: {}
+  egressDeny:
+    - toEntities: [kube-apiserver]
