@@ -118,7 +118,7 @@ Roles, checks and gaps: [Zero Trust controls](docs/zero-trust.md).
 
 | Result | Scope |
 |---|---|
-| 26 of 26 end-to-end checks on AKS | Azure chat and embeddings, in-memory index, one node |
+| 26 of 26 end-to-end checks on AKS | Azure chat, embeddings and AI Search, workload identity, one node |
 | 22 of 22 answered, 11 of 11 refused | Azure chat, embeddings and AI Search, floor 0.30, 33 cases |
 | Gate **fails** on the Azure configuration | Context precision 0.56 against a mock-model baseline of 0.68 |
 
@@ -273,6 +273,10 @@ More, grouped. Click to open. Earlier pictures show the project as it was at tha
 
 ![Run with Azure AI Search](docs/screenshots/ai-search-evaluation.png)
 
+**The app on AKS using AI Search**
+
+![The app on AKS using AI Search](docs/screenshots/aks-ai-search-26-of-26.png)
+
 </details>
 
 <details>
@@ -326,7 +330,6 @@ More, grouped. Click to open. Earlier pictures show the project as it was at tha
 | Context precision below the baseline on Azure | Better reranking and a larger golden set |
 | No model judge | Human-labelled set and judge calibration |
 | AI Search: public endpoint, vector search plus word overlap in the app | Private endpoint and hybrid ranking on a paid tier |
-| AI Search not used by the AKS deployment | Give the app identity a search role and test on AKS |
 
 ## Development
 
